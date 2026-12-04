@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>STRIKE NIGHT — Stadium Penalty &amp; Free-Kick</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="game-shell">
+    <canvas id="gameCanvas" aria-label="Football Stadium Canvas"></canvas>
+
+    <!-- Broadcast Scoreboard HUD -->
+    <header class="hud-top" id="hudTop" hidden>
+      <!-- VS / 2P Shootout Scoreboard -->
+      <div class="scoreboard" id="shootoutBoard">
+        <div class="team-block team-home">
+          <span class="team-swatch" id="homeSwatch"></span>
+          <span class="team-code" id="homeCode">YOU</span>
+          <div class="kick-dots" id="homeDots" aria-label="Home shootout kicks"></div>
+          <span class="team-score" id="homeScore">0</span>
+        </div>
+
+        <div class="match-center">
+          <span class="round-pill" id="roundLabel">ROUND 1 / 5</span>
+          <span class="role-badge" id="roleBadge">STRIKER</span>
+        </div>
+
+        <div class="team-block team-away">
+          <span class="team-score" id="awayScore">0</span>
+          <div class="kick-dots" id="awayDots" aria-label="Away shootout kicks"></div>
+          <span class="team-code" id="awayCode">CPU</span>
+          <span class="team-swatch" id="awaySwatch"></span>
+        </div>
+      </div>
+
+      <!-- Solo / Endless / Free-Kick Scoreboard -->
+      <div class="scoreboard solo-board" id="soloBoard" hidden>
+        <div class="team-block team-home">
+          <span class="team-swatch" id="soloSwatch"></span>
+          <span class="team-code" id="soloCode">YOU</span>
+          <div class="kick-dots" id="soloDots" aria-label="Shot tracker"></div>
+          <div class="lives-wrap" id="livesWrap" hidden></div>
+        </div>
+
+        <div class="match-center">
+          <span class="round-pill" id="soloShotLabel">SHOT 1 / 5</span>
+          <span class="role-badge" id="soloModeBadge">SOLO STRIKER</span>
+        </div>
+
+        <div class="solo-metrics">
+          <div class="solo-stat">
+            <span class="solo-stat-label">GOALS</span>
+            <strong id="soloGoals">0</strong>
+          </div>
+          <div class="solo-stat">
+            <span class="solo-stat-label">STREAK</span>
+            <strong id="soloStreak">0x</strong>
+          </div>
+          <div class="solo-stat accent">
+            <span class="solo-stat-label">SCORE</span>
+            <strong id="soloScore">0</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-controls">
+        <button type="button" class="icon-btn" id="feintBtn" aria-label="Trigger stutter-step feint" title="Stutter Feint (F)" hidden>
+          FEINT
+        </button>
+        <button type="button" class="icon-btn" id="soundToggle" aria-label="Toggle sound" title="Sound On/Off">
+          <svg id="soundIconOn" width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M11 5L6 9H2V15H6L11 19V5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+            <path d="M15.5 8.5C16.8 9.8 16.8 14.2 15.5 15.5M18.5 6C21 8.8 21 15.2 18.5 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+          <svg id="soundIconOff" width="20" height="20" viewBox="0 0 24 24" fill="none" hidden>
+            <path d="M11 5L6 9H2V15H6L11 19V5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+            <path d="M22 9L16 15M16 9L22 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+        </button>
+        <button type="button" class="icon-btn" id="menuBtn" aria-label="Back to match menu" title="Match Menu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M4 7H20M4 12H20M4 17H20" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Live Replay Bug -->
+    <div class="replay-bug" id="replayBug" hidden>
+      <span class="replay-dot"></span>
+      <span>ACTION REPLAY • SLOW-MO</span>
+      <button type="button" class="skip-replay-btn" id="skipReplayBtn">SKIP</button>
+    </div>
+
+    <!-- Hawk-Eye Goal-Line Technology Card -->
+    <div class="hawkeye-card" id="hawkeyeCard" hidden>
+      <div class="hawkeye-header">GOAL-LINE DECISION</div>
+      <canvas id="hawkeyeCanvas" width="180" height="104"></canvas>
+      <div class="hawkeye-verdict" id="hawkeyeVerdict">GOAL</div>
+    </div>
+
+    <!-- Bottom Telemetry & Control Strip -->
+    <div class="hud-bottom" id="hudBottom" hidden>
+      <div class="control-tip" id="controlTip">
+        <strong>Swipe / Draw</strong> toward goal • Press <strong>F</strong> for stutter feint • Soft center lob for <strong>Panenka</strong>
+      </div>
+
+      <div class="telemetry-strip" id="telemetryStrip">
+        <div class="tele-cell">
+          <span class="tele-label">SHOT SPEED</span>
+          <strong class="tele-val" id="teleSpeed">-- km/h</strong>
+        </div>
+        <div class="tele-cell">
+          <span class="tele-label">SWIPE CURVE</span>
+          <strong class="tele-val" id="teleCurve">READY</strong>
+        </div>
+        <div class="tele-cell">
+          <span class="tele-label">SPIN RATE</span>
+          <strong class="tele-val" id="teleSpin">-- rpm</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dramatic Callout Banner -->
+    <div class="callout-banner" id="calloutBanner" hidden aria-live="polite">
+      <span class="callout-sub" id="calloutSub">UNSTOPPABLE</span>
+      <h2 class="callout-title" id="calloutTitle">GOAL!</h2>
+    </div>
+
+    <!-- Start / Mode, Weather, Kit & Career Records Overlay -->
+    <div class="modal-overlay" id="startOverlay">
+      <div class="glass-card start-card">
+        <div class="title-badge">CHAMPIONS NIGHT • REAL-PHYSICS STADIUM</div>
+        <h1 class="game-title">STRIKE <span>NIGHT</span></h1>
+        <p class="game-subtitle">
+          Swipe to curve penalties, bend free kicks over a jumping wall, pull off cheeky Panenkas, and watch every screamer in multi-angle slow-mo replay.
+        </p>
+
+        <!-- Game Mode Selector -->
+        <div class="mode-row">
+          <span class="select-label">GAME MODE</span>
+          <div class="mode-pills" id="modePills" role="group" aria-label="Game Mode">
+            <button type="button" class="mode-pill active" data-mode="solo">
+              <strong>Solo 5-Shot</strong>
+              <span>Striker Score Attack</span>
+            </button>
+            <button type="button" class="mode-pill" data-mode="endless">
+              <strong>Endless Targets</strong>
+              <span>3 Lives + Corner Rings</span>
+            </button>
+            <button type="button" class="mode-pill" data-mode="freekick">
+              <strong>Free-Kick Wall</strong>
+              <span>Bend Over 4-Man Wall</span>
+            </button>
+            <button type="button" class="mode-pill" data-mode="shootout">
+              <strong>VS CPU Shootout</strong>
+              <span>Striker &amp; Keeper</span>
+            </button>
+            <button type="button" class="mode-pill" data-mode="twoplayer">
+              <strong>2P Pass &amp; Play</strong>
+              <span>Local 2-Player Duel</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Weather & AI Row -->
+        <div class="settings-split">
+          <div class="setting-box">
+            <span class="select-label">WEATHER &amp; SKY</span>
+            <div class="diff-pills" id="weatherPills" role="group" aria-label="Weather">
+              <button type="button" class="diff-pill active" data-weather="night">Night</button>
+              <button type="button" class="diff-pill" data-weather="rain">Rain</button>
+              <button type="button" class="diff-pill" data-weather="dusk">Dusk</button>
+            </div>
+          </div>
+          <div class="setting-box">
+            <span class="select-label">KEEPER AI</span>
+            <div class="diff-pills" id="diffPills" role="group" aria-label="Difficulty">
+              <button type="button" class="diff-pill" data-diff="amateur">Club</button>
+              <button type="button" class="diff-pill active" data-diff="pro">Pro</button>
+              <button type="button" class="diff-pill" data-diff="legend">World Class</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="team-select-grid" id="teamSelectGrid">
+          <div class="select-column">
+            <label class="select-label" id="homeColLabel">YOUR KIT</label>
+            <div class="kit-grid" id="homeKitGrid"></div>
+          </div>
+          <div class="select-column" id="awaySelectCol">
+            <label class="select-label" id="awayColLabel">KEEPER / OPPONENT</label>
+            <div class="kit-grid" id="awayKitGrid"></div>
+          </div>
+        </div>
+
+        <!-- Career High Scores -->
+        <div class="records-bar" id="recordsBar">
+          <div class="rec-item"><span>BEST SCORE</span><strong id="recBestScore">0</strong></div>
+          <div class="rec-item"><span>BEST STREAK</span><strong id="recBestStreak">0x</strong></div>
+          <div class="rec-item"><span>TOP SPEED</span><strong id="recTopSpeed">0 km/h</strong></div>
+          <div class="rec-item"><span>TOTAL GOALS</span><strong id="recGoals">0</strong></div>
+        </div>
+
+        <button type="button" class="kickoff-btn" id="kickoffBtn">
+          KICK OFF
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M5 12H19M19 12L13 6M19 12L13 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Full-Time Result Overlay -->
+    <div class="modal-overlay" id="resultOverlay" hidden>
+      <div class="glass-card result-card">
+        <span class="title-badge" id="resultTag">FULL TIME</span>
+        <h2 class="result-headline" id="resultHeadline">CHAMPIONS!</h2>
+        <div class="final-scoreline" id="finalScoreline">
+          <div class="final-team">
+            <span class="team-swatch lg" id="finalHomeSwatch"></span>
+            <strong id="finalHomeName">BRAZIL</strong>
+          </div>
+          <div class="final-digits">
+            <span id="finalHomeScore">4</span>
+            <span class="score-dash">-</span>
+            <span id="finalAwayScore">3</span>
+          </div>
+          <div class="final-team" id="finalAwayTeam">
+            <span class="team-swatch lg" id="finalAwaySwatch"></span>
+            <strong id="finalAwayName">FRANCE</strong>
+          </div>
+        </div>
+        <p class="result-stats" id="resultStats"></p>
+        <div class="result-actions">
+          <button type="button" class="kickoff-btn" id="rematchBtn">PLAY AGAIN</button>
+          <button type="button" class="secondary-btn" id="changeTeamsBtn">CHANGE MODE / KIT</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="audio.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
