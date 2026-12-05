@@ -1,5 +1,7 @@
 # STRIKE NIGHT — Stadium Penalty & Free-Kick Game
 
+**Play Live:** https://raxcodder07.github.io/strike-night-penalty-game/
+
 A standalone, zero-dependency HTML5 Canvas 3D-perspective football penalty & free-kick game with freehand swipe-path physics, multi-angle slow-motion replays, dynamic weather, and procedural Web Audio stadium sound effects.
 
 ## Features
